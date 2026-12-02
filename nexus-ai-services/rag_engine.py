@@ -84,7 +84,7 @@ def ingest_document(file_path: str, filename: str) -> dict:
                         datetime.utcnow(),
                     ),
                 )
-                conn.commit()
+            conn.commit()
     except Exception as e:
         conn.rollback()
         raise e
