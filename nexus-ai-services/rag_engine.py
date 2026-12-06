@@ -6,6 +6,7 @@ from pypdf import PdfReader
 from dotenv import load_dotenv
 from uuid import uuid4
 from datetime import datetime
+import re
 
 load_dotenv()
 DB_URL = os.getenv("DATABASE_URL", "postgresql://nexus:nexus@localhost:5432/nexus")
@@ -28,7 +29,12 @@ def get_db_connection():
 
 def extract_text_from_pdf(file_path: str) -> str:
     reader = PdfReader(file_path)
-    return "\n".join(page.extract_text() for page in reader.pages)
+    text = ""
+    for page in reader.pages:
+        extracted = page.extract_text()
+        if extracted:
+            text += extracted + "\n"
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def chunk_text(text: str) -> list[str]:
@@ -95,3 +101,38 @@ def ingest_document(file_path: str, filename: str) -> dict:
         "chunks_processed": len(chunks),
         "status": "PROCESSED",
     }
+
+
+def search_similar_chunks(query: str, limit: int = 3) -> list[dict]:
+    model = get_model()
+    query_embedding = model.encode(query, convert_to_numpy=True)
+    query_embedding_str = "[" + ",".join(str(float(x)) for x in query_embedding) + "]"
+
+    conn = get_db_connection()
+    results = []
+    try:
+        with conn.cursor() as cursor:
+            cursor.execute(
+                """
+                    SELECT d.filename,c.content,c.chunk_index,c.embedding <=> %s::vector AS distance
+                    FROM document_chunks c
+                    JOIN documents d ON c.document_id=d.id
+                    ORDER BY c.embedding <=> %s::vector
+                    LIMIT %s
+                """,
+                (query_embedding_str, query_embedding_str, limit),
+            )
+            rows = cursor.fetchall()
+
+            for row in rows:
+                results.append(
+                    {
+                        "filename": row[0],
+                        "content": row[1],
+                        "chunk_index": row[2],
+                        "distance": float(row[3]),
+                    }
+                )
+    finally:
+        conn.close()
+    return results

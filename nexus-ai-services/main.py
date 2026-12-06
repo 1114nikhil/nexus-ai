@@ -63,8 +63,9 @@
 
 #     return ClassifyResponse(priority=prediction, confidence=round(confidence, 2))
 # ==========x==========x============x=================x===========x==============x=============x============x=============x===========
+from pydantic import BaseModel
 from fastapi import UploadFile, File, HTTPException, FastAPI
-from rag_engine import ingest_document
+from rag_engine import ingest_document, search_similar_chunks
 import tempfile, os
 
 app = FastAPI(title="Nexus AI Service")
@@ -87,3 +88,33 @@ async def ingest(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=f"Ingestion failed : {str(e)}")
     finally:
         os.unlink(tmp_path)
+
+
+class AskRequest(BaseModel):
+    question: str
+
+
+class AskResponse(BaseModel):
+    answer: str
+    sources: list[dict]
+
+
+@app.post("/ask", response_model=AskResponse)
+def ask_knowledge_base(request: AskRequest):
+    chunks = search_similar_chunks(request.question, limit=3)
+
+    if not chunks:
+        return AskResponse(
+            answer="Sorry , I couldn't find relevant information in the documents.",
+            sources=[],
+        )
+
+    mock_answer = f"Based on the documents, here is what I found regarding '{request.question}':\n\n"
+    for i, chunk in enumerate(chunks):
+        mock_answer += f"[{i+1}] {chunk['content'][:150]}...\n\n"
+
+    sources = [
+        {"filename": c["filename"], "chunk_index": c["chunk_index"]} for c in chunks
+    ]
+
+    return AskResponse(answer=mock_answer, sources=sources)
