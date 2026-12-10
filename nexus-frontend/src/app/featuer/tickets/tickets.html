@@ -1,0 +1,66 @@
+<div class="tickets-page">
+    <div class="header">
+        <h1>AI Ticket Management</h1>
+        <p>Create a ticket and watch the AI classify its priority</p>
+    </div>
+
+    <div class="dashboard">
+        <div class="card form-card">
+            <h2>Create New Ticket</h2>
+            <form [formGroup]="ticketForm" (ngSubmit)="createTicket()">
+                <div class="form-group">
+                    <label for="title">Title</label>
+                    <input id="title" type="text" formControlName="title" required
+                        placeholder="E.g., Database is down" />
+                </div>
+
+                <div class="form-group">
+                    <label for="description">Description</label>
+                    <textarea id="description" formControlName="description" rows="4" required
+                        placeholder="E.g., The production database crashed..."></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="priority">User Priority</label>
+                    <select id="priority" formControlName="priority">
+                        <option value="LOW">Low</option>
+                        <option value="MEDIUM">Medium</option>
+                        <option value="HIGH">High</option>
+                        <option value="CRITICAL">Critical</option>
+                    </select>
+                </div>
+
+                <button type="submit" [disabled]="loading() || ticketForm.invalid">
+                    {{ loading() ? 'AI is analyzing...' : 'Create Ticket' }}
+                </button>
+            </form>
+        </div>
+
+        <!-- Ticket List -->
+        <div class="card list-card">
+            <div class="list-header">
+                <h2>Recent Tickets</h2>
+                <span class="ticket-count">{{ tickets().length }}</span>
+            </div>
+
+            <div class="ticket-list">
+                @for (ticket of tickets(); track ticket.id) {
+                <div class="ticket-item" [class]="ticket.priority.toLowerCase()">
+                    <div class="ticket-header">
+                        <h3>{{ ticket.title }}</h3>
+                        <span class="badge" [class]="ticket.priority.toLowerCase()">
+                            {{ ticket.priority }}
+                        </span>
+                    </div>
+                    <p>{{ ticket.description }}</p>
+                    <small>Status: {{ ticket.status }}</small>
+                </div>
+                } @empty {
+                <div class="empty-state">
+                    No tickets yet. Create one to see the AI in action!
+                </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
