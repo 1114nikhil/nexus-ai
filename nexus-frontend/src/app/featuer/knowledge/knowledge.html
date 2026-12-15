@@ -1,1 +1,65 @@
-<p>knowledge works!</p>
+<div class="knowledge-page">
+    <div class="header">
+        <h1>AI Knowledge Base</h1>
+        <p>Upload a document and ask questions about it.</p>
+    </div>
+    <div class="dashboard">
+        <div class="card upload-card">
+            <h2>Upload Document</h2>
+            <div class="upload-zone">
+                <input type="file" id="fileUpload" (change)="onFileSelected($any($event.target).files)" accept=".pdf"
+                    hidden>
+                <label for="fileUpload" class="upload-btn">
+                    @if(isUploading()){
+                    Processing...
+                    }@else{
+                    Choose PDF File
+                    }
+                </label>
+                <p>Only PDF files are supported</p>
+            </div>
+            @if(uploadStatus()){
+            <div class="status-msg">
+                <p>{{ uploadStatus() }}</p>
+            </div>
+            }
+        </div>
+        <div class="card chat-card">
+            <h2>Chat with your Documents</h2>
+            <div class="chat-window">
+                @for(msg of chatHistory();track msg){
+                <div class="" message [class.user-msg]="msg.role==='user'" [class.ai-msg]="msg.role==='ai'">
+                    <div class="bubble">
+                        <p>{{ msg.text }}</p>
+                        @if(msg.source && msg.source.length >0){
+                        <div class="source">
+                            <strong>Source:</strong>
+                            @for(src of msg.source; track src){
+                            <span clss="source-badge">{{src.filename}} (Chunk{{src.chunkIndex}})</span>
+                            }
+                        </div>
+                        }
+                    </div>
+                </div>
+                } @empty{
+                <div class="" empty-chat>
+                    Ask a question to start chatting.
+                </div>
+                }
+                @if(isAsking()){
+                <div class="messge ai-msg">
+                    <div class="bubble typing">
+                        AI id thinking...
+                    </div>
+                </div>
+                }
+            </div>
+            <!-- Update ONLY the chat-input div at the bottom -->
+            <div class="chat-input">
+                <input type="text" [formControl]="questionControl" (keyup.enter)="sendQuestion()"
+                    placeholder="E.g., What is the candidate's experience?">
+                <button (click)="sendQuestion()" [disabled]="isAsking() || !questionControl.value">Send</button>
+            </div>
+        </div>
+    </div>
+</div>
