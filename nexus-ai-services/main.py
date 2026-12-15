@@ -65,7 +65,7 @@
 # ==========x==========x============x=================x===========x==============x=============x============x=============x===========
 from pydantic import BaseModel
 from fastapi import UploadFile, File, HTTPException, FastAPI
-from app.rag_engine import ingest_document, search_similar_chunks
+from rag_engine import ingest_document, search_similar_chunks
 import tempfile, os
 
 app = FastAPI(title="Nexus AI Service")
