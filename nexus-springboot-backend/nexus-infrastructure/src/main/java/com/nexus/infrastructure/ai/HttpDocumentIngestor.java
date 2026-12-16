@@ -36,11 +36,17 @@ public class HttpDocumentIngestor implements DocumentIngestor {
             HttpEntity<MultiValueMap<String,Object>> requestEntity=new HttpEntity<>(body,headers);
 //            System.out.println("Sending file to Python"+file.getOriginalFilename());
             Map<?,?> response=restTemplate.postForObject(PYTHON_INGEST_URL,requestEntity, Map.class);
+            System.out.println("AI Service Response: " + response);
             if(response!=null && response.get("document_id")!=null){
+                Object chunksObj = response.get("chunks_processed") != null
+                        ? response.get("chunks_processed")
+                        : response.get("chunks");
+                int chunks = chunksObj instanceof Number n ? n.intValue() : 0;
+                String status = response.get("status") != null ? response.get("status").toString() : "UNKNOWN";
                 return new IngestResult(
                         response.get("document_id").toString(),
-                        (Integer) response.get("chunks"),
-                        response.get("status").toString()
+                        chunks,
+                        status
                 );
             }
         }  catch (Exception e) {
